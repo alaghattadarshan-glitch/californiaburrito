@@ -1,3 +1,7 @@
+# Built SQLite DB (rebuilt at deploy time from data/raw/data.csv since >50 MB)
+data/*.db
+data/*.db.*
+
 # Python
 __pycache__/
 *.py[cod]
