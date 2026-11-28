@@ -50,13 +50,13 @@ export function RecordsTable({ filters }: { filters: FilterState }) {
   };
 
   return (
-    <section className="surface-card p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <section className="surface-card animate-enter p-5">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 id="records-table-heading" className="text-base font-semibold text-[var(--text-primary)]">
+          <h2 id="records-table-heading" className="font-display text-base font-bold text-[var(--text-primary)]">
             Transaction Line Items
           </h2>
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="tabular-nums text-xs text-[var(--text-muted)]">
             {query.data
               ? `${formatNumber(query.data.total)} matching line items`
               : "Server-side paginated POS records"}
@@ -69,12 +69,12 @@ export function RecordsTable({ filters }: { filters: FilterState }) {
       </div>
 
       {query.isError ? (
-        <div className="flex items-center justify-between py-6 text-sm text-red-600 dark:text-red-400">
-          <span>Failed to load transaction records.</span>
+        <div className="flex items-center justify-between rounded-xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface-alt)]/40 px-4 py-6 text-sm text-[var(--primary)]">
+          <span>Couldn&apos;t load transaction records right now.</span>
           <button
             type="button"
             onClick={() => query.refetch()}
-            className="rounded border border-current px-3 py-1 text-xs font-medium"
+            className="focus-ring rounded-full border border-current px-3.5 py-1 text-xs font-semibold"
           >
             Retry
           </button>
@@ -85,13 +85,13 @@ export function RecordsTable({ filters }: { filters: FilterState }) {
             tabIndex={0}
             role="region"
             aria-labelledby="records-table-heading"
-            className="table-wrapper rounded-lg border border-[var(--border-color)]"
+            className="table-wrapper focus-ring rounded-xl border border-[var(--border-color)]"
           >
-            <table className="min-w-[820px] w-full border-collapse text-left text-sm">
+            <table className="w-full min-w-[820px] border-collapse text-left text-sm">
               <caption className="sr-only">
                 Paginated and sortable Burger Town POS transaction line items
               </caption>
-              <thead className="sticky top-0 z-10 bg-[var(--bg-subtle)] text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+              <thead className="sticky top-0 z-10 bg-[var(--bg-surface-alt)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 <tr>
                   {COLUMNS.map((col) => {
                     const isSorted = sort === col.key;
@@ -112,19 +112,19 @@ export function RecordsTable({ filters }: { filters: FilterState }) {
                         <button
                           type="button"
                           onClick={() => handleSort(col)}
-                          className={`flex w-full items-center gap-1.5 px-3 py-2.5 font-semibold hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--accent)] ${
+                          className={`focus-ring flex w-full items-center gap-1.5 px-3.5 py-3 font-semibold transition hover:text-[var(--primary)] ${
                             col.numeric ? "justify-end" : "justify-start"
-                          }`}
+                          } ${isSorted ? "text-[var(--primary)]" : ""}`}
                         >
                           <span>{col.label}</span>
                           {isSorted ? (
                             order === "asc" ? (
-                              <ArrowUp className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                              <ArrowUp className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
                             ) : (
-                              <ArrowDown className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                              <ArrowDown className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
                             )
                           ) : (
-                            <ArrowUpDown className="h-3.5 w-3.5 opacity-40" aria-hidden="true" />
+                            <ArrowUpDown className="h-3.5 w-3.5 opacity-45" aria-hidden="true" />
                           )}
                         </button>
                       </th>
@@ -137,8 +137,8 @@ export function RecordsTable({ filters }: { filters: FilterState }) {
                   Array.from({ length: 6 }).map((_, rIdx) => (
                     <tr key={rIdx}>
                       {COLUMNS.map((col) => (
-                        <td key={col.key} className="px-3 py-2.5">
-                          <div className="h-4 w-full animate-pulse rounded bg-[var(--bg-subtle)]" />
+                        <td key={col.key} className="px-3.5 py-2.5">
+                          <div className="skeleton-warm h-4 w-full rounded" />
                         </td>
                       ))}
                     </tr>
@@ -147,29 +147,35 @@ export function RecordsTable({ filters }: { filters: FilterState }) {
                   <tr>
                     <td
                       colSpan={COLUMNS.length}
-                      className="px-3 py-8 text-center text-sm text-[var(--text-secondary)]"
+                      className="px-3.5 py-10 text-center text-sm text-[var(--text-muted)]"
                     >
-                      No data for these filters
+                      No matching line items for these filters.
                     </td>
                   </tr>
                 ) : (
                   query.data?.items.map((row, idx) => (
                     <tr
                       key={`${row.BillNo}-${row.Item}-${idx}`}
-                      className="hover:bg-[var(--bg-subtle)]/50"
+                      className="transition-colors even:bg-[var(--bg-surface-alt)]/45 hover:bg-[var(--row-hover)]"
                     >
-                      <td className="px-3 py-2 text-right font-mono text-xs">{row.BillNo}</td>
-                      <td className="px-3 py-2 whitespace-nowrap text-xs text-[var(--text-secondary)]">
+                      <td className="tabular-nums px-3.5 py-2.5 text-right font-mono text-xs text-[var(--text-muted)]">
+                        {row.BillNo}
+                      </td>
+                      <td className="tabular-nums whitespace-nowrap px-3.5 py-2.5 text-xs text-[var(--text-muted)]">
                         {row.Order_Datetime}
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap">{row.Outlet_Name}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{row.Group}</td>
-                      <td className="px-3 py-2">{row.Item}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{row.Order_Type}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{row.Settlement}</td>
-                      <td className="px-3 py-2 text-right font-mono text-xs">{formatINR(row.Price)}</td>
-                      <td className="px-3 py-2 text-right font-mono text-xs">{row.Quantity}</td>
-                      <td className="px-3 py-2 text-right font-mono text-xs font-semibold">
+                      <td className="whitespace-nowrap px-3.5 py-2.5 font-medium">{row.Outlet_Name}</td>
+                      <td className="whitespace-nowrap px-3.5 py-2.5">{row.Group}</td>
+                      <td className="px-3.5 py-2.5">{row.Item}</td>
+                      <td className="whitespace-nowrap px-3.5 py-2.5">{row.Order_Type}</td>
+                      <td className="whitespace-nowrap px-3.5 py-2.5">{row.Settlement}</td>
+                      <td className="tabular-nums px-3.5 py-2.5 text-right text-xs">
+                        {formatINR(row.Price)}
+                      </td>
+                      <td className="tabular-nums px-3.5 py-2.5 text-right text-xs">
+                        {row.Quantity}
+                      </td>
+                      <td className="tabular-nums px-3.5 py-2.5 text-right text-xs font-semibold text-[var(--text-primary)]">
                         {formatINR(row.line_revenue)}
                       </td>
                     </tr>
@@ -180,16 +186,19 @@ export function RecordsTable({ filters }: { filters: FilterState }) {
           </div>
 
           {query.data && query.data.total > 0 && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
-              <span>
-                Page {query.data.page} of {formatNumber(query.data.total_pages)}
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+              <span className="tabular-nums">
+                Page <strong className="text-[var(--text-primary)]">{query.data.page}</strong> of{" "}
+                <strong className="text-[var(--text-primary)]">
+                  {formatNumber(query.data.total_pages)}
+                </strong>
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-color)] px-2.5 py-1 font-medium text-[var(--text-primary)] disabled:opacity-40"
+                  className="focus-ring inline-flex items-center gap-1 rounded-full border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-1.5 font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-surface-alt)] disabled:opacity-40"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   Prev
@@ -198,7 +207,7 @@ export function RecordsTable({ filters }: { filters: FilterState }) {
                   type="button"
                   disabled={page >= query.data.total_pages}
                   onClick={() => setPage((p) => p + 1)}
-                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-color)] px-2.5 py-1 font-medium text-[var(--text-primary)] disabled:opacity-40"
+                  className="focus-ring inline-flex items-center gap-1 rounded-full border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-1.5 font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-surface-alt)] disabled:opacity-40"
                 >
                   Next
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

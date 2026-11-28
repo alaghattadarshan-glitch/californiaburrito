@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Download, UtensilsCrossed } from "lucide-react";
+import { Download } from "lucide-react";
 import { Suspense, lazy } from "react";
 import { api } from "./api/client";
 import { DarkModeToggle } from "./components/DarkModeToggle";
@@ -12,12 +12,36 @@ import { useFilters } from "./hooks/useFilters";
 
 const ChartsGrid = lazy(() => import("./components/ChartsGrid"));
 
+function BurgerLogoMark() {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      className="h-6 w-6"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M6 13C6 8.5 10.5 6 16 6C21.5 6 26 8.5 26 13H6Z"
+        fill="var(--accent)"
+      />
+      <path
+        d="M5 15.5C7 14 9 17 11 15.5C13 14 15 17 17 15.5C19 14 21 17 23 15.5C24.5 14.5 26 15.5 27 15.5"
+        stroke="var(--secondary)"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <rect x="5" y="18.5" width="22" height="3.5" rx="1.75" fill="var(--primary)" />
+      <path d="M6 24H26C26 26 24.2 27.5 22 27.5H10C7.8 27.5 6 26 6 24Z" fill="var(--accent)" />
+    </svg>
+  );
+}
+
 function ChartsSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-      <div className="surface-card h-80 animate-pulse lg:col-span-2" />
-      <div className="surface-card h-80 animate-pulse" />
-      <div className="surface-card h-80 animate-pulse" />
+      <div className="surface-card skeleton-warm h-80 lg:col-span-2" />
+      <div className="surface-card skeleton-warm h-80" />
+      <div className="surface-card skeleton-warm h-80" />
     </div>
   );
 }
@@ -50,27 +74,35 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)]">
-      <header className="border-b border-[var(--border-color)] bg-[var(--bg-surface)]">
+      <header
+        style={{ background: "var(--header-bg)" }}
+        className="border-b border-[var(--border-color)]"
+      >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
-              <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-xs">
+              <BurgerLogoMark />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight sm:text-xl">
-                {metaQ.data?.brand ?? "Burger Town"} – Sales Analytics
-              </h1>
-              <p className="text-xs text-[var(--text-secondary)]">
+              <div className="flex items-baseline gap-2">
+                <h1 className="font-display text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl">
+                  {metaQ.data?.brand ?? "Burger Town"}
+                </h1>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
+                  Sales Analytics
+                </span>
+              </div>
+              <p className="tabular-nums text-xs text-[var(--text-muted)]">
                 Dataset range: {dateRangeLabel}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <a
               href={api.exportCsvUrl(debouncedFilters)}
               download="burger-town-sales.csv"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-amber-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+              className="focus-ring inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--on-primary)] shadow-xs transition hover:bg-[var(--primary-hover)] sm:text-sm"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>Export CSV</span>

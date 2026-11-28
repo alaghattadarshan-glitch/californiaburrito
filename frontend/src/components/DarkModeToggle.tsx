@@ -54,9 +54,19 @@ export function DarkModeToggle() {
       onClick={toggle}
       aria-label={rendered === "dark" ? "Switch to light mode" : "Switch to dark mode"}
       title={rendered === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      className="inline-flex items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+      className="focus-ring inline-flex items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-xs transition hover:bg-[var(--bg-surface-alt)]"
     >
-      {rendered === "dark" ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+      {rendered === "dark" ? (
+        <>
+          <Sun className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+          <span className="hidden sm:inline">Light</span>
+        </>
+      ) : (
+        <>
+          <Moon className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+          <span className="hidden sm:inline">Dark</span>
+        </>
+      )}
     </button>
   );
 }

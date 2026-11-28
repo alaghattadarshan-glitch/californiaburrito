@@ -18,10 +18,9 @@ import {
   YAxis,
 } from "recharts";
 import { api } from "../api/client";
+import { CHART_PALETTE, getCategoryColor } from "../theme/colors";
 import type { FilterState } from "../types/analytics";
 import { formatINR, formatINRCompact, formatNumber } from "../utils/format";
-
-const COLORS = ["#f59e0b", "#0ea5e9", "#10b981", "#8b5cf6", "#ec4899", "#ef4444", "#14b8a6"];
 
 interface ChartCardProps {
   title: string;
@@ -45,12 +44,14 @@ function ChartCard({
   children,
 }: ChartCardProps) {
   return (
-    <div className="surface-card flex flex-col p-5">
+    <div className="surface-card chart-card animate-enter flex flex-col p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-base font-semibold text-[var(--text-primary)]">{title}</h3>
+          <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+            {title}
+          </h3>
           {subtitle && (
-            <p className="text-xs text-[var(--text-secondary)]">{subtitle}</p>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">{subtitle}</p>
           )}
         </div>
         {action}
@@ -58,21 +59,22 @@ function ChartCard({
 
       <div className="h-72 w-full">
         {isError ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-red-600 dark:text-red-400">
-            <span>Failed to load chart data.</span>
+          <div className="flex h-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface-alt)]/40 text-sm text-[var(--primary)]">
+            <span>Couldn&apos;t load this chart.</span>
             <button
               type="button"
               onClick={onRetry}
-              className="rounded border border-current px-3 py-1 text-xs font-medium"
+              className="focus-ring rounded-full border border-current px-3.5 py-1 text-xs font-semibold"
             >
               Retry
             </button>
           </div>
         ) : isLoading ? (
-          <div className="h-full w-full animate-pulse rounded-lg bg-[var(--bg-subtle)]" />
+          <div className="skeleton-warm h-full w-full rounded-xl" />
         ) : isEmpty ? (
-          <div className="flex h-full items-center justify-center text-sm text-[var(--text-secondary)]">
-            No data for these filters
+          <div className="flex h-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface-alt)]/35 text-sm text-[var(--text-muted)]">
+            <span className="font-medium text-[var(--text-primary)]">No data for these filters</span>
+            <span className="text-xs">Try widening your date range or clearing a filter.</span>
           </div>
         ) : (
           children
@@ -81,6 +83,14 @@ function ChartCard({
     </div>
   );
 }
+
+const TOOLTIP_STYLE = {
+  backgroundColor: "var(--bg-surface)",
+  borderColor: "var(--border-color)",
+  borderRadius: "0.75rem",
+  color: "var(--text-primary)",
+  boxShadow: "var(--shadow-warm)",
+};
 
 export default function ChartsGrid({ filters }: { filters: FilterState }) {
   const [granularity, setGranularity] = useState<"day" | "week" | "month">("month");
@@ -140,16 +150,16 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
           isEmpty={(trendQ.data?.length ?? 0) === 0}
           onRetry={() => trendQ.refetch()}
           action={
-            <div className="inline-flex rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] p-0.5">
+            <div className="inline-flex rounded-full border border-[var(--border-color)] bg-[var(--bg-surface-alt)] p-0.5">
               {(["day", "week", "month"] as const).map((g) => (
                 <button
                   key={g}
                   type="button"
                   onClick={() => setGranularity(g)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition ${
+                  className={`focus-ring rounded-full px-3 py-1 text-xs font-semibold capitalize transition ${
                     granularity === g
-                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      ? "bg-[var(--primary)] text-[var(--on-primary)] shadow-xs"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   {g}
@@ -161,34 +171,32 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={trendQ.data ?? []} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
               <defs>
-                <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.02} />
+                <linearGradient id="btRevGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.32} />
+                  <stop offset="95%" stopColor="var(--primary)" stopOpacity={0.02} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-              <XAxis dataKey="period" tick={{ fontSize: 12, fill: "var(--text-secondary)" }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" />
+              <XAxis dataKey="period" tick={{ fontSize: 12, fill: "var(--text-muted)" }} />
               <YAxis
                 tickFormatter={(v) => formatINRCompact(Number(v))}
-                tick={{ fontSize: 12, fill: "var(--text-secondary)" }}
+                tick={{ fontSize: 12, fill: "var(--text-muted)" }}
                 width={76}
               />
               <Tooltip
                 formatter={(val, name) =>
-                  name === "revenue" ? [formatINR(Number(val)), "Revenue"] : [formatNumber(Number(val)), "Orders"]
+                  name === "revenue"
+                    ? [formatINR(Number(val)), "Revenue"]
+                    : [formatNumber(Number(val)), "Orders"]
                 }
-                contentStyle={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-color)",
-                  borderRadius: "0.5rem",
-                }}
+                contentStyle={TOOLTIP_STYLE}
               />
               <Area
                 type="monotone"
                 dataKey="revenue"
-                stroke="#f59e0b"
-                strokeWidth={2}
-                fill="url(#revGrad)"
+                stroke="var(--primary)"
+                strokeWidth={2.5}
+                fill="url(#btRevGrad)"
                 isAnimationActive={false}
               />
             </AreaChart>
@@ -207,22 +215,22 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
       >
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={outletQ.data ?? []} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-            <XAxis dataKey="outlet" tick={{ fontSize: 11, fill: "var(--text-secondary)" }} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" />
+            <XAxis dataKey="outlet" tick={{ fontSize: 11, fill: "var(--text-muted)" }} />
             <YAxis
               tickFormatter={(v) => formatINRCompact(Number(v))}
-              tick={{ fontSize: 12, fill: "var(--text-secondary)" }}
+              tick={{ fontSize: 12, fill: "var(--text-muted)" }}
               width={72}
             />
             <Tooltip
               formatter={(val) => [formatINR(Number(val)), "Revenue"]}
-              contentStyle={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-color)",
-                borderRadius: "0.5rem",
-              }}
+              contentStyle={TOOLTIP_STYLE}
             />
-            <Bar dataKey="revenue" fill="#f59e0b" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+            <Bar dataKey="revenue" radius={[8, 8, 0, 0]} isAnimationActive={false}>
+              {(outletQ.data ?? []).map((entry, idx) => (
+                <Cell key={entry.outlet} fill={getCategoryColor(entry.outlet, idx)} />
+              ))}
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -230,7 +238,7 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
       {/* 3. Revenue by Menu Group */}
       <ChartCard
         title="Revenue by Menu Group"
-        subtitle="Category contribution"
+        subtitle="Category contribution across the menu"
         isLoading={groupQ.isLoading && !groupQ.data}
         isError={groupQ.isError}
         isEmpty={(groupQ.data?.length ?? 0) === 0}
@@ -238,45 +246,45 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
       >
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={groupQ.data ?? []} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-            <XAxis dataKey="group" tick={{ fontSize: 11, fill: "var(--text-secondary)" }} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" />
+            <XAxis dataKey="group" tick={{ fontSize: 11, fill: "var(--text-muted)" }} />
             <YAxis
               tickFormatter={(v) => formatINRCompact(Number(v))}
-              tick={{ fontSize: 12, fill: "var(--text-secondary)" }}
+              tick={{ fontSize: 12, fill: "var(--text-muted)" }}
               width={72}
             />
             <Tooltip
               formatter={(val) => [formatINR(Number(val)), "Revenue"]}
-              contentStyle={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-color)",
-                borderRadius: "0.5rem",
-              }}
+              contentStyle={TOOLTIP_STYLE}
             />
-            <Bar dataKey="revenue" fill="#0ea5e9" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+            <Bar dataKey="revenue" radius={[8, 8, 0, 0]} isAnimationActive={false}>
+              {(groupQ.data ?? []).map((entry, idx) => (
+                <Cell key={entry.group} fill={getCategoryColor(entry.group, idx)} />
+              ))}
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
 
       {/* 4. Top 10 Items */}
       <ChartCard
-        title="Top 10 Items"
+        title="Top 10 Menu Items"
         subtitle={topMetric === "revenue" ? "Ranked by revenue" : "Ranked by units sold"}
         isLoading={topItemsQ.isLoading && !topItemsQ.data}
         isError={topItemsQ.isError}
         isEmpty={(topItemsQ.data?.length ?? 0) === 0}
         onRetry={() => topItemsQ.refetch()}
         action={
-          <div className="inline-flex rounded-lg border border-[var(--border-color)] bg-[var(--bg-subtle)] p-0.5">
+          <div className="inline-flex rounded-full border border-[var(--border-color)] bg-[var(--bg-surface-alt)] p-0.5">
             {(["revenue", "quantity"] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setTopMetric(m)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition ${
+                className={`focus-ring rounded-full px-3 py-1 text-xs font-semibold capitalize transition ${
                   topMetric === m
-                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "bg-[var(--primary)] text-[var(--on-primary)] shadow-xs"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {m}
@@ -291,19 +299,19 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
             data={topItemsQ.data ?? []}
             margin={{ top: 4, right: 16, left: 8, bottom: 0 }}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" />
             <XAxis
               type="number"
               tickFormatter={(v) =>
                 topMetric === "revenue" ? formatINRCompact(Number(v)) : formatNumber(Number(v))
               }
-              tick={{ fontSize: 11, fill: "var(--text-secondary)" }}
+              tick={{ fontSize: 11, fill: "var(--text-muted)" }}
             />
             <YAxis
               type="category"
               dataKey="item"
-              width={130}
-              tick={{ fontSize: 11, fill: "var(--text-secondary)" }}
+              width={136}
+              tick={{ fontSize: 11, fill: "var(--text-muted)" }}
             />
             <Tooltip
               formatter={(val) =>
@@ -311,18 +319,17 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
                   ? [formatINR(Number(val)), "Revenue"]
                   : [formatNumber(Number(val)), "Units"]
               }
-              contentStyle={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-color)",
-                borderRadius: "0.5rem",
-              }}
+              contentStyle={TOOLTIP_STYLE}
             />
             <Bar
               dataKey={topMetric === "revenue" ? "revenue" : "units"}
-              fill="#10b981"
-              radius={[0, 6, 6, 0]}
+              radius={[0, 8, 8, 0]}
               isAnimationActive={false}
-            />
+            >
+              {(topItemsQ.data ?? []).map((entry, idx) => (
+                <Cell key={entry.item} fill={getCategoryColor(entry.group, idx)} />
+              ))}
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -338,28 +345,25 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
       >
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={hourlyQ.data ?? []} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--grid-line)" />
             <XAxis
               dataKey="hour"
               tickFormatter={(h) => `${String(h).padStart(2, "0")}:00`}
-              tick={{ fontSize: 11, fill: "var(--text-secondary)" }}
+              tick={{ fontSize: 11, fill: "var(--text-muted)" }}
             />
-            <YAxis tick={{ fontSize: 12, fill: "var(--text-secondary)" }} width={56} />
+            <YAxis tick={{ fontSize: 12, fill: "var(--text-muted)" }} width={56} />
             <Tooltip
               labelFormatter={(h) => `Hour ${String(h).padStart(2, "0")}:00`}
               formatter={(val) => [formatNumber(Number(val)), "Orders"]}
-              contentStyle={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-color)",
-                borderRadius: "0.5rem",
-              }}
+              contentStyle={TOOLTIP_STYLE}
             />
             <Line
               type="monotone"
               dataKey="orders"
-              stroke="#8b5cf6"
+              stroke={CHART_PALETTE[2]}
               strokeWidth={2.5}
-              dot={{ r: 3 }}
+              dot={{ r: 3, fill: CHART_PALETTE[2] }}
+              activeDot={{ r: 5, fill: CHART_PALETTE[0] }}
               isAnimationActive={false}
             />
           </LineChart>
@@ -381,22 +385,18 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
               data={orderTypeQ.data ?? []}
               dataKey="revenue"
               nameKey="order_type"
-              innerRadius={58}
-              outerRadius={92}
+              innerRadius={56}
+              outerRadius={90}
               paddingAngle={3}
               isAnimationActive={false}
             >
-              {(orderTypeQ.data ?? []).map((_, idx) => (
-                <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+              {(orderTypeQ.data ?? []).map((entry, idx) => (
+                <Cell key={entry.order_type} fill={getCategoryColor(entry.order_type, idx)} />
               ))}
             </Pie>
             <Tooltip
               formatter={(val) => [formatINR(Number(val)), "Revenue"]}
-              contentStyle={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-color)",
-                borderRadius: "0.5rem",
-              }}
+              contentStyle={TOOLTIP_STYLE}
             />
             <Legend />
           </PieChart>
@@ -418,22 +418,18 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
               data={settlementQ.data ?? []}
               dataKey="revenue"
               nameKey="settlement"
-              innerRadius={58}
-              outerRadius={92}
+              innerRadius={56}
+              outerRadius={90}
               paddingAngle={3}
               isAnimationActive={false}
             >
-              {(settlementQ.data ?? []).map((_, idx) => (
-                <Cell key={idx} fill={COLORS[(idx + 2) % COLORS.length]} />
+              {(settlementQ.data ?? []).map((entry, idx) => (
+                <Cell key={entry.settlement} fill={getCategoryColor(entry.settlement, idx)} />
               ))}
             </Pie>
             <Tooltip
               formatter={(val) => [formatINR(Number(val)), "Revenue"]}
-              contentStyle={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-color)",
-                borderRadius: "0.5rem",
-              }}
+              contentStyle={TOOLTIP_STYLE}
             />
             <Legend />
           </PieChart>
