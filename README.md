@@ -10,8 +10,11 @@ A production-quality, full-stack **Business Analytics Dashboard** built over 300
 
 ## 1. Screenshots
 
-### Desktop (1440px)
-![Burger Town Dashboard Desktop](docs/dashboard-desktop.png)
+### Desktop — Light Mode (1440px)
+![Burger Town Dashboard Desktop Light](docs/dashboard-desktop.png)
+
+### Desktop — Dark Mode (1440px)
+![Burger Town Dashboard Desktop Dark](docs/dashboard-dark.png)
 
 ### Mobile (375px)
 ![Burger Town Dashboard Mobile](docs/dashboard-mobile.png)
