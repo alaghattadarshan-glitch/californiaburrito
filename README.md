@@ -4,15 +4,17 @@ A production-quality, full-stack **Business Analytics Dashboard** built over 300
 
 - **Deployed URL:** `DEPLOYED_URL` *(pending deployment — see [DEPLOY.md](./DEPLOY.md))*
 
+> Note: on free hosting tiers the first request after idle may take 30–60 s while the instance wakes.
+
 ---
 
 ## 1. Screenshots
 
 ### Desktop (1440px)
-![Burger Town Dashboard Desktop](./docs/dashboard-desktop.png)
+![Burger Town Dashboard Desktop](docs/dashboard-desktop.png)
 
 ### Mobile (375px)
-![Burger Town Dashboard Mobile](./docs/dashboard-mobile.png)
+![Burger Town Dashboard Mobile](docs/dashboard-mobile.png)
 
 ---
 
@@ -154,7 +156,9 @@ Measured with `python scripts/benchmark.py` against `uvicorn` on the full 300,00
 | `GET /api/records?page=1&page_size=25` | 20.69 ms | 0.58 ms | 0.68 ms |
 | `GET /api/insights` | 353.00 ms | 0.53 ms | 0.68 ms |
 
-> All 13 primary endpoints respond in **14–121 ms uncached** and **< 0.8 ms cached (p95)**. `/api/insights` performs a multi-dimensional `COUNT(DISTINCT BillNo)` rollup + top-item scan on cold miss (`353 ms` uncached, `0.68 ms` p95 cached).
+> All 13 primary endpoints respond in **14–121 ms uncached** and **< 0.8 ms cached (p95)**.
+>
+> **Known trade-offs:** `/api/insights` takes about 350 ms uncached because it runs a multi-dimensional `COUNT(DISTINCT BillNo)` rollup, which is mitigated by in-process caching (about 0.5 ms afterwards) and could be pre-aggregated in ETL.
 
 ### `EXPLAIN QUERY PLAN` Verification
 - `Date + Outlet filter`: `SEARCH sales USING INDEX idx_sales_outlet (Outlet_Name=?)`
