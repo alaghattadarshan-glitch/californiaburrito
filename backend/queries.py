@@ -469,43 +469,86 @@ def iter_export_csv(conn: sqlite3.Connection, filters: FilterParams) -> Iterator
 
 
 def get_insights(conn: sqlite3.Connection, filters: FilterParams) -> list[str]:
-    """Generate 4-6 rule-based, data-driven insights from the filtered dataset."""
-    summary = get_summary(conn, filters)
-    if summary["total_records"] == 0:
+    """Generate 4-6 rule-based, data-driven insights from the filtered dataset.
+
+    Uses a single multi-dimensional rollup over order-invariant columns
+    (Outlet_Name, Order_Type, order_month, order_hour) plus a top-item query
+    so uncached latency stays well under 150 ms.
+    """
+    where_sql, params = build_where_clause(filters)
+    rollup_rows = conn.execute(
+        f"""
+        SELECT
+            Outlet_Name,
+            Order_Type,
+            order_month,
+            order_hour,
+            COUNT(DISTINCT BillNo) AS orders,
+            COALESCE(SUM(line_revenue), 0) AS revenue
+        FROM sales
+        {where_sql}
+        GROUP BY Outlet_Name, Order_Type, order_month, order_hour
+        """,
+        params,
+    ).fetchall()
+
+    if not rollup_rows:
         return ["No matching transactions found for the current filter selection."]
 
+    total_rev = 0
+    total_orders = 0
+    outlet_agg: dict[str, list[int]] = {}
+    ot_agg: dict[str, list[int]] = {}
+    hour_agg: dict[int, list[int]] = {}
+    month_agg: dict[str, list[int]] = {}
+
+    for r in rollup_rows:
+        rev = int(r["revenue"])
+        orders = int(r["orders"])
+        total_rev += rev
+        total_orders += orders
+
+        o_entry = outlet_agg.setdefault(r["Outlet_Name"], [0, 0])
+        o_entry[0] += rev
+        o_entry[1] += orders
+
+        ot_entry = ot_agg.setdefault(r["Order_Type"], [0, 0])
+        ot_entry[0] += rev
+        ot_entry[1] += orders
+
+        h_entry = hour_agg.setdefault(int(r["order_hour"]), [0, 0])
+        h_entry[0] += rev
+        h_entry[1] += orders
+
+        m_entry = month_agg.setdefault(r["order_month"], [0, 0])
+        m_entry[0] += rev
+        m_entry[1] += orders
+
     insights: list[str] = []
-    total_rev = summary["total_revenue"]
-    total_orders = summary["total_orders"]
 
     # 1. Top outlet & share
-    outlets = get_by_outlet(conn, filters)
-    if outlets:
-        top = outlets[0]
-        share = (top["revenue"] / total_rev * 100) if total_rev > 0 else 0.0
-        insights.append(
-            f"{top['outlet']} is the highest-grossing outlet at {_format_inr(top['revenue'])} "
-            f"({share:.1f}% of revenue, ₹{top['aov']:,.0f} AOV)."
-        )
+    top_outlet, (top_rev, top_ord) = max(outlet_agg.items(), key=lambda kv: kv[1][0])
+    share = (top_rev / total_rev * 100) if total_rev > 0 else 0.0
+    top_aov = (top_rev / top_ord) if top_ord > 0 else 0.0
+    insights.append(
+        f"{top_outlet} is the highest-grossing outlet at {_format_inr(top_rev)} "
+        f"({share:.1f}% of revenue, ₹{top_aov:,.0f} AOV)."
+    )
 
     # 2. Peak hour
-    hourly = get_hourly(conn, filters)
-    if hourly:
-        peak = max(hourly, key=lambda h: h["orders"])
-        insights.append(
-            f"Peak ordering hour is {peak['hour']:02d}:00–{peak['hour']:02d}:59 with "
-            f"{peak['orders']:,} orders ({_format_inr(peak['revenue'])})."
-        )
+    peak_hour, (peak_rev, peak_ord) = max(hour_agg.items(), key=lambda kv: kv[1][1])
+    insights.append(
+        f"Peak ordering hour is {peak_hour:02d}:00–{peak_hour:02d}:59 with "
+        f"{peak_ord:,} orders ({_format_inr(peak_rev)})."
+    )
 
     # 3. Order type share
-    order_types = get_by_order_type(conn, filters)
-    if order_types and total_orders > 0:
-        lead_ot = order_types[0]
-        ot_share = lead_ot["orders"] / total_orders * 100
-        insights.append(
-            f"{lead_ot['order_type']} leads order volume at {ot_share:.1f}% "
-            f"({lead_ot['orders']:,} orders, {_format_inr(lead_ot['revenue'])})."
-        )
+    lead_ot, (ot_rev, ot_ord) = max(ot_agg.items(), key=lambda kv: kv[1][0])
+    ot_share = (ot_ord / total_orders * 100) if total_orders > 0 else 0.0
+    insights.append(
+        f"{lead_ot} leads order volume at {ot_share:.1f}% "
+        f"({ot_ord:,} orders, {_format_inr(ot_rev)})."
+    )
 
     # 4. Top selling item
     top_items = get_top_items(conn, filters, limit=1, metric="revenue")
@@ -516,24 +559,24 @@ def get_insights(conn: sqlite3.Connection, filters: FilterParams) -> list[str]:
             f"{_format_inr(ti['revenue'])} across {ti['units']:,} units."
         )
 
-    # 5. Best month & MoM comparison (excluding partial months if >=3 months exist)
-    monthly = get_revenue_trend(conn, filters, granularity="month")
-    if monthly:
-        best_month = max(monthly, key=lambda m: m["revenue"])
+    # 5. Best month & MoM comparison (excluding trailing partial month if >=4 months)
+    months_sorted = sorted(month_agg.items(), key=lambda kv: kv[0])
+    if months_sorted:
+        best_m, (best_rev, best_ord) = max(months_sorted, key=lambda kv: kv[1][0])
         insights.append(
-            f"Best performing month is {best_month['period']} with "
-            f"{_format_inr(best_month['revenue'])} across {best_month['orders']:,} orders."
+            f"Best performing month is {best_m} with "
+            f"{_format_inr(best_rev)} across {best_ord:,} orders."
         )
-        if len(monthly) >= 4:
-            # Compare last two complete months (skip trailing partial month)
-            prev_m, curr_m = monthly[-3], monthly[-2]
-            if prev_m["revenue"] > 0:
-                pct = ((curr_m["revenue"] - prev_m["revenue"]) / prev_m["revenue"]) * 100
+        if len(months_sorted) >= 4:
+            prev_m, (prev_rev, _) = months_sorted[-3]
+            curr_m, (curr_rev, _) = months_sorted[-2]
+            if prev_rev > 0:
+                pct = ((curr_rev - prev_rev) / prev_rev) * 100
                 direction = "up" if pct >= 0 else "down"
                 insights.append(
-                    f"Latest full month ({curr_m['period']}) revenue was {direction} "
-                    f"{abs(pct):.1f}% vs {prev_m['period']} "
-                    f"({_format_inr(curr_m['revenue'])} vs {_format_inr(prev_m['revenue'])})."
+                    f"Latest full month ({curr_m}) revenue was {direction} "
+                    f"{abs(pct):.1f}% vs {prev_m} "
+                    f"({_format_inr(curr_rev)} vs {_format_inr(prev_rev)})."
                 )
 
     return insights[:6]

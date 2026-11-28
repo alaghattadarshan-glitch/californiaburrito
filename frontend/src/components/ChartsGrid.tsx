@@ -189,6 +189,7 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
                 stroke="#f59e0b"
                 strokeWidth={2}
                 fill="url(#revGrad)"
+                isAnimationActive={false}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -221,7 +222,7 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
                 borderRadius: "0.5rem",
               }}
             />
-            <Bar dataKey="revenue" fill="#f59e0b" radius={[6, 6, 0, 0]} />
+            <Bar dataKey="revenue" fill="#f59e0b" radius={[6, 6, 0, 0]} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -252,7 +253,7 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
                 borderRadius: "0.5rem",
               }}
             />
-            <Bar dataKey="revenue" fill="#0ea5e9" radius={[6, 6, 0, 0]} />
+            <Bar dataKey="revenue" fill="#0ea5e9" radius={[6, 6, 0, 0]} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -320,6 +321,7 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
               dataKey={topMetric === "revenue" ? "revenue" : "units"}
               fill="#10b981"
               radius={[0, 6, 6, 0]}
+              isAnimationActive={false}
             />
           </BarChart>
         </ResponsiveContainer>
@@ -358,6 +360,7 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
               stroke="#8b5cf6"
               strokeWidth={2.5}
               dot={{ r: 3 }}
+              isAnimationActive={false}
             />
           </LineChart>
         </ResponsiveContainer>
@@ -381,6 +384,7 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
               innerRadius={58}
               outerRadius={92}
               paddingAngle={3}
+              isAnimationActive={false}
             >
               {(orderTypeQ.data ?? []).map((_, idx) => (
                 <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
@@ -417,6 +421,7 @@ export default function ChartsGrid({ filters }: { filters: FilterState }) {
               innerRadius={58}
               outerRadius={92}
               paddingAngle={3}
+              isAnimationActive={false}
             >
               {(settlementQ.data ?? []).map((_, idx) => (
                 <Cell key={idx} fill={COLORS[(idx + 2) % COLORS.length]} />
